@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MotionGrapher — branded video from one line</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+<div class="app">
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar">
+    <div class="brand"><span class="dot"></span>Motion<b>Grapher</b></div>
+    <nav class="nav" id="nav">
+      <button data-view="create" class="on"><span class="ic">✦</span> Create</button>
+      <button data-view="library"><span class="ic">▤</span> Library</button>
+      <button data-view="brands"><span class="ic">◐</span> Brand Kits</button>
+      <button data-view="templates"><span class="ic">▥</span> Templates</button>
+    </nav>
+    <div class="side-foot">
+      <div class="pill"><span class="live" id="dirDot"></span> Director: Claude Code</div>
+      <div class="pill" style="margin-top:6px"><span class="live off" id="aiDot"></span> <span id="aiStatus">AI backdrops: off</span></div>
+      <div style="margin-top:8px;opacity:.7">PROGRAMMATIC · REMOTION</div>
+    </div>
+  </aside>
+
+  <!-- ===== Main ===== -->
+  <main class="main">
+
+    <!-- ---- CREATE ---- -->
+    <section class="view on" id="view-create">
+      <div class="page-h">
+        <h1>Create a video</h1>
+        <p>Describe your promo, stat, or storyboard. Claude picks the template, writes the copy in your language, applies your brand — and renders an on-brand motion graphic.</p>
+      </div>
+      <div class="create-grid">
+        <!-- controls -->
+        <div>
+          <div class="card">
+            <span class="label">Your brief</span>
+            <textarea id="brief" placeholder="e.g. Promo kopi susu botolan minggu ini, diskon dari 38rb jadi 25rb, gratis ongkir min 3 botol, pesan via WhatsApp&#10;&#10;…or paste a multi-beat storyboard (00-03 …, 03-06 …) for a sequenced video."></textarea>
+            <div class="chips" id="examples"></div>
+
+            <div class="row" style="margin-top:18px">
+              <div style="flex:0 0 auto">
+                <span class="label">Format</span>
+                <div class="seg" id="format">
+                  <button data-f="square" class="on">1:1</button>
+                  <button data-f="story">9:16</button>
+                  <button data-f="landscape">16:9</button>
+                </div>
+              </div>
+              <div>
+                <span class="label">Duration · <b id="durVal" style="color:var(--accent)">5s</b></span>
+                <input type="range" id="dur" min="3" max="15" step="1" value="5" />
+                <div class="range-ends"><span>3s</span><span>15s</span></div>
+              </div>
+            </div>
+
+            <div class="field" style="margin-top:18px">
+              <span class="label">Engine</span>
+              <div class="seg" id="engine" style="width:100%">
+                <button data-e="template" class="on" style="flex:1">⚡ Smart templates</button>
+                <button data-e="author" style="flex:1">✦ Claude authors it</button>
+              </div>
+              <div class="dur-note" id="engineNote">Smart: fast, picks a polished template + animation styles. Reliable.</div>
+            </div>
+
+            <div class="field" style="margin-top:16px">
+              <span class="label">Brand kit</span>
+              <select id="brandSel"></select>
+            </div>
+
+            <label class="toggle" id="aiToggleWrap" style="margin-top:16px">
+              <input type="checkbox" id="aiBg" />
+              <span class="switch"></span>
+              <span class="toggle-txt"><b>AI cinematic backgrounds</b><small id="aiHint">— generates a real image per scene. Storyboards only.</small></span>
+            </label>
+
+            <button class="btn btn-primary btn-block" id="go" style="margin-top:18px">Generate video</button>
+            <div class="err" id="err" style="display:none"></div>
+            <div class="note">est. cost · director <b>$0.00</b> (your Claude Code subscription) · render <b>$0.00</b> (your CPU)<span id="aiCostNote"></span></div>
+          </div>
+        </div>
+
+        <!-- preview -->
+        <div class="preview-col">
+          <div class="card">
+            <span class="label">Preview</span>
+            <div class="stage" id="stage"><div class="empty"><div class="big">▶</div>Your video appears here</div></div>
+            <div class="meta" id="meta"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---- LIBRARY ---- -->
+    <section class="view" id="view-library">
+      <div class="page-h">
+        <h1>Library</h1>
+        <p>Every video you've generated, saved automatically. Play, download, or remove.</p>
+      </div>
+      <div id="libContent"></div>
+    </section>
+
+    <!-- ---- BRAND KITS ---- -->
+    <section class="view" id="view-brands">
+      <div class="page-h" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div><h1>Brand kits</h1><p>Your visual identities. The active kit is applied to every new video.</p></div>
+        <button class="btn btn-primary btn-sm" id="newKit">+ New kit</button>
+      </div>
+      <div class="grid-cards" id="kitGrid"></div>
+    </section>
+
+    <!-- ---- TEMPLATES ---- -->
+    <section class="view" id="view-templates">
+      <div class="page-h">
+        <h1>Templates &amp; scenes</h1>
+        <p>The building blocks. Claude picks automatically from your brief — or start a brief pre-aimed at one.</p>
+      </div>
+      <div class="grid-cards" id="tplGrid"></div>
+      <h2 style="font-family:var(--head);font-size:20px;margin:34px 0 16px">Storyboard scene types</h2>
+      <div class="grid-cards" id="sceneGrid"></div>
+      <h2 style="font-family:var(--head);font-size:20px;margin:34px 0 16px">Text animation reference library</h2>
+      <p style="color:var(--dim);font-size:13.5px;margin:-8px 0 16px;max-width:680px">Techniques re-implemented from GSAP / Framer Motion, frame-accurate. The director picks one per scene to match the brief's tone.</p>
+      <div class="grid-cards" id="textfxGrid"></div>
+      <h2 style="font-family:var(--head);font-size:20px;margin:34px 0 16px">Background styles</h2>
+      <div class="grid-cards" id="bgGrid"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Toasts + Modal -->
+<div id="toasts"></div>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
