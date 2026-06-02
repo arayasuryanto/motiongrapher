@@ -109,8 +109,13 @@
     <!-- ---- BRAND KITS ---- -->
     <section class="view" id="view-brands">
       <div class="page-h" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
-        <div><h1>Brand kits</h1><p>Your visual identities. The active kit is applied to every new video.</p></div>
-        <button class="btn btn-primary btn-sm" id="newKit">+ New kit</button>
+        <div><h1>Brand kits</h1><p>Your visual identities, saved on the server. The active kit is applied to every new video.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" id="exportKits">↓ Export</button>
+          <label class="btn btn-ghost btn-sm" for="importKits">↑ Import</label>
+          <input type="file" id="importKits" accept="application/json" hidden />
+          <button class="btn btn-primary btn-sm" id="newKit">+ New kit</button>
+        </div>
       </div>
       <div class="grid-cards" id="kitGrid"></div>
     </section>

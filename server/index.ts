@@ -12,6 +12,7 @@ import { enqueue, getJob } from "./jobs.ts";
 import { stripNulls } from "../src/util/clean.ts";
 import { generateSceneImage, imageGenAvailable, imageProviderName } from "./imagegen.ts";
 import * as history from "./history.ts";
+import * as brandkits from "./brandkits.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -26,6 +27,7 @@ try {
 const OUT_DIR = path.join(ROOT, "out");
 fs.mkdirSync(OUT_DIR, { recursive: true });
 history.initHistory(OUT_DIR);
+brandkits.initBrandKits(OUT_DIR);
 
 const app = express();
 app.use(express.json({ limit: "8mb" }));
@@ -219,6 +221,18 @@ app.post("/api/render", (req, res) => {
   });
 
   res.json({ jobId });
+});
+
+/** Brand kits — server-persisted so they appear on every device/deployment. */
+app.get("/api/brandkits", (_req, res) => {
+  res.json(brandkits.getKits());
+});
+app.put("/api/brandkits", (req, res) => {
+  try {
+    res.json(brandkits.saveKits(req.body?.kits, req.body?.activeId));
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : "invalid kits" });
+  }
 });
 
 /** Render library — past generated videos. */

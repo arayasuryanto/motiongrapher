@@ -33,13 +33,37 @@ const SEED = [
   { id: "kopi", name: "Kopi Senja", colors: { primary: "#2b1a12", accent: "#f5a623", surface: "#fff6ec", ink: "#2b1a12", muted: "#b58a6a" }, fonts: { heading: "Poppins", body: "Inter" }, logoUrl: null, corner: "soft" },
 ];
 let KITS = [], ACTIVE = "i360";
-function loadKits() {
-  try { KITS = JSON.parse(localStorage.getItem(KIT_KEY)) || []; } catch { KITS = []; }
-  if (!KITS.length) { KITS = JSON.parse(JSON.stringify(SEED)); saveKits(); }
-  ACTIVE = localStorage.getItem(ACTIVE_KEY) || KITS[0].id;
-  if (!KITS.find((k) => k.id === ACTIVE)) ACTIVE = KITS[0].id;
+
+// Brand kits are server-persisted (so they appear on every device/deployment).
+// On first load we also migrate any kits this browser still has in localStorage.
+async function loadKits() {
+  // local cache first (instant paint / offline fallback)
+  try {
+    const cached = JSON.parse(localStorage.getItem(KIT_KEY) || "[]");
+    if (cached.length) { KITS = cached; ACTIVE = localStorage.getItem(ACTIVE_KEY) || cached[0].id; }
+  } catch {}
+  try {
+    const server = await (await fetch("/api/brandkits")).json();
+    let kits = server.kits || [];
+    let active = server.activeId;
+    // migrate browser-local custom kits that aren't on the server yet
+    let local = [];
+    try { local = JSON.parse(localStorage.getItem(KIT_KEY) || "[]"); } catch {}
+    const serverIds = new Set(kits.map((k) => k.id));
+    const migrate = local.filter((k) => !serverIds.has(k.id));
+    if (migrate.length) { kits = kits.concat(migrate); await putKits(kits, active); toast(`${migrate.length} local brand kit(s) added to this server`, "success"); }
+    KITS = kits; ACTIVE = kits.some((k) => k.id === active) ? active : kits[0].id;
+  } catch {
+    if (!KITS.length) { KITS = JSON.parse(JSON.stringify(SEED)); ACTIVE = "i360"; }
+  }
+  cacheKits();
 }
-function saveKits() { localStorage.setItem(KIT_KEY, JSON.stringify(KITS)); localStorage.setItem(ACTIVE_KEY, ACTIVE); }
+function cacheKits() { localStorage.setItem(KIT_KEY, JSON.stringify(KITS)); localStorage.setItem(ACTIVE_KEY, ACTIVE); }
+async function putKits(kits, activeId) {
+  const r = await fetch("/api/brandkits", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kits, activeId }) });
+  return r.json();
+}
+function saveKits() { cacheKits(); putKits(KITS, ACTIVE).catch(() => toast("Couldn't save kits to server", "error")); }
 const activeKit = () => KITS.find((k) => k.id === ACTIVE) || KITS[0];
 const selectedKit = () => KITS.find((k) => k.id === $("#brandSel").value) || activeKit();
 
@@ -256,6 +280,32 @@ function saveKit(id) {
 }
 $("#newKit").onclick = () => editKit(null);
 
+// Export / import — carry kits between your local app and the online one.
+$("#exportKits").onclick = () => {
+  const blob = new Blob([JSON.stringify({ kits: KITS, activeId: ACTIVE }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "motiongrapher-brandkits.json"; a.click();
+  toast("Exported brand kits", "success");
+};
+$("#importKits").onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try {
+      const data = JSON.parse(fr.result);
+      const incoming = Array.isArray(data) ? data : data.kits;
+      if (!Array.isArray(incoming) || !incoming.length) throw new Error("no kits in file");
+      const byId = new Map(KITS.map((k) => [k.id, k]));
+      incoming.forEach((k) => { if (k && k.id && k.name) byId.set(k.id, k); }); // imported wins on id clash
+      KITS = [...byId.values()];
+      saveKits(); renderKits(); renderBrandSelector();
+      toast(`Imported ${incoming.length} brand kit(s)`, "success");
+    } catch (err) { toast("Import failed: " + err.message, "error"); }
+    e.target.value = "";
+  };
+  fr.readAsText(f);
+};
+
 /* ===== TEMPLATES ===== */
 const SCENE_DOCS = [
   ["hook", "Problem / opening — scale-bounce headline over drifting particles."],
@@ -318,6 +368,8 @@ function useTemplate(id) {
 }
 
 /* ===== Boot ===== */
-loadKits();
-loadCaps();
-go(location.hash.slice(1) || "create");
+(async () => {
+  await loadKits();
+  loadCaps();
+  go(location.hash.slice(1) || "create");
+})();
